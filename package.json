@@ -1,0 +1,54 @@
+{
+  "name": "learn-o-bots-inventory",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Learn O Bots Kit & Inventory Management System",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,green \"node --watch server/server.js\" \"vite\"",
+    "dev:server": "node --watch server/server.js",
+    "dev:client": "vite",
+    "build": "vite build",
+    "start": "node server/server.js",
+    "db:migrate": "node server/db/migrate.js",
+    "db:seed": "node server/db/seed.js",
+    "db:create-admin": "node server/db/create-admin.js",
+    "db:backup": "node scripts/backup.js",
+    "db:restore": "node scripts/restore.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:all": "npm.cmd run test && npm.cmd run build && npm.cmd run test:e2e"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^0.475.0",
+    "multer": "^2.0.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.2.0",
+    "tailwind-merge": "^3.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.1",
+    "@rollup/wasm-node": "^4.71.1",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "supertest": "^7.0.0",
+    "tailwindcss": "^4.0.0",
+    "vitest": "^3.0.5"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.60.0"
+  }
+}
