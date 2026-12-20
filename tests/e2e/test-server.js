@@ -18,6 +18,7 @@ const { app, db } = createApp({
   rateLimitOptions: { max: 1000 },
 })
 
+process.env.ADMIN_PASSWORD = 'Admin@1234'
 await seedDatabase(db)
 
 const server = app.listen(4100, () => {

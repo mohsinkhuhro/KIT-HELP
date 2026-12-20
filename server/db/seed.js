@@ -222,6 +222,10 @@ export async function seedDatabase(db) {
 const isDirectRun = process.argv[1] && process.argv[1].endsWith('seed.js')
 if (isDirectRun) {
   const cfg = getConfig()
+  if (cfg.isProduction) {
+    console.error('Demo seeding is disabled in production. Use npm run db:create-admin for initial setup.')
+    process.exit(1)
+  }
   const db = openDatabase(cfg.dbPath)
   seedDatabase(db)
     .then((res) => {

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
 import request from 'supertest'
@@ -23,6 +24,7 @@ async function loginAs(email, password) {
 describe('Learn O Bots Inventory API - Core Business Logic, Security & Concurrency', () => {
   beforeAll(async () => {
     process.env.NODE_ENV = 'test'
+    process.env.ADMIN_PASSWORD = 'Admin@1234'
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lob-test-'))
     const created = createApp({
       config: {
@@ -43,6 +45,17 @@ describe('Learn O Bots Inventory API - Core Business Logic, Security & Concurren
   afterAll(() => {
     db.close()
     fs.rmSync(tempDir, { recursive: true, force: true })
+  })
+
+  it('blocks the demo seed command before opening a production database', () => {
+    const dbPath = path.join(tempDir, 'production.db')
+    const result = spawnSync(process.execPath, ['server/db/seed.js'], {
+      env: { ...process.env, NODE_ENV: 'production', DB_PATH: dbPath, SESSION_SECRET: 'test-only'.repeat(6) },
+      encoding: 'utf8',
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Demo seeding is disabled in production')
+    expect(fs.existsSync(dbPath)).toBe(false)
   })
 
   it('rejects anonymous access to protected routes and enforces CSRF header', async () => {

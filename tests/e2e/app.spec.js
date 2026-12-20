@@ -118,9 +118,12 @@ test.describe('Learn O Bots Full-Stack E2E & PWA Verification', () => {
     await expect(page.getByRole('link', { name: /DC Geared Motor 12V 300RPM/ })).toBeVisible()
 
     // Reconnect (Acceptance Test 5)
+    const refreshed = page.waitForResponse(res => res.url().endsWith('/api/dashboard') && res.ok())
     await context.setOffline(false)
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
     await expect(offlineBanner).toBeHidden()
+    await refreshed
+    await expect(page.getByText('Connection restored.', { exact: false })).toHaveCount(1)
 
     // Logout clears cached data cleanly
     await page.getByRole('button', { name: 'Sign Out' }).click()

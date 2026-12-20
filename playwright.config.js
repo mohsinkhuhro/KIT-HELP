@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: 'http://localhost:4100',
-    channel: 'msedge',
+    channel: process.env.PW_CHANNEL || (process.platform === 'win32' ? 'msedge' : undefined),
     headless: true,
     viewport: { width: 1280, height: 800 },
   },

@@ -1,4 +1,4 @@
-# Learn O Bots Kit & Inventory Management System
+# KIT-HELP — Learn O Bots Kit & Inventory Management System
 
 A mobile-first Progressive Web App (PWA) for managing robotics inventory, individually tracked physical units, kit templates, physical kit assemblies, project allocations, check-out/check-in transactions, approval requests, QR labels/scanning, CSV import/export, and tamper-resistant audit logs.
 
@@ -8,7 +8,7 @@ A mobile-first Progressive Web App (PWA) for managing robotics inventory, indivi
 
 ### Local preview
 
-Use the integrated project root with Node 24 and Microsoft Edge. Run these commands on a clean development database.
+Use Node 24 in the project root on the main branch. Run these commands on a clean development database.
 
 ~~~sh
 npm ci
@@ -17,7 +17,7 @@ npm run build
 npm start
 ~~~
 
-Open http://localhost:4000 with the local demo account **admin@learnobots.local** and **Admin@1234**. The seeder skips databases that already have users. Run `npm run test:all` for the API tests, build and browser tests. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
+Open http://localhost:4000 with the local demo account **admin@learnobots.local** and **Admin@1234**. The seeder skips databases that already have users. If you set `ADMIN_PASSWORD` before seeding, use that password for the demo administrator. Run `npm run test:all` for the API tests, build and browser tests. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
 
 Below 1024 CSS pixels, Home, Inventory, Scan, Kits and Requests stay at the bottom of authenticated screens. The drawer holds projects and role-specific tools. Desktop keeps the sidebar.
 
@@ -27,10 +27,10 @@ Eligible browsers can offer installation after four seconds on the dashboard. Th
 
 Use the project root containing `Dockerfile`, `railway.json` and `package.json`. One Express process serves the React build and API. SQLite and local uploads make a single instance the simplest deployment.
 
-1. Create a Railway service from the integrated repository. Keep one replica. Attach a persistent volume at **/data** before entering any real data. The Dockerfile selects Node 24 and sets `DB_PATH=/data/inventory.db`, `UPLOAD_DIR=/data/uploads`, `BACKUP_DIR=/data/backups`, `NODE_ENV=production` and `COOKIE_SECURE=true`. Leave `PORT` to Railway.
+1. Connect the main branch to one Railway service. Keep one replica. Attach a persistent volume at **/data** before entering any real data. The Dockerfile selects Node 24 and sets `DB_PATH=/data/inventory.db`, `UPLOAD_DIR=/data/uploads`, `BACKUP_DIR=/data/backups`, `NODE_ENV=production` and `COOKIE_SECURE=true`. Leave `PORT` to Railway.
 2. Generate a new secret locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Set `SESSION_SECRET` in Railway variables. Keep .env files and demo databases out of Git.
 3. Deploy and generate a public domain. Set `APP_ORIGIN` to your public HTTPS URL. Startup runs migrations. The health check uses `/api/health`. Check the JSON response and load `/login`.
-4. For the first administrator, supply `ADMIN_NAME`, `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` as temporary private variables. In a shell on the **running service** run `npm run db:create-admin`. Remove these three variables afterward. Never run `db:seed` here.
+4. For the first administrator, supply `ADMIN_NAME`, `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` as temporary private variables. In a shell on the **running service** run `npm run db:create-admin`. Remove these three variables afterward. The demo seed command is disabled in production.
 5. Sign in, create a disposable item with an image, redeploy and confirm both survive. Verify camera permission and installation on an actual phone. Schedule volume backups and keep an independent copy of database snapshots and uploads off the volume. Test recovery before accepting real inventory.
 6. Connect password reset email delivery before a public launch. The backend creates reset tokens but only exposes them during local development and testing. For a pilot, restrict access at the hosting layer and manually review new accounts.
 
@@ -55,7 +55,7 @@ Built to replace manual spreadsheets with an audited, concurrency-safe operation
 - **Frontend**: React 19, React Router 7, Tailwind CSS v4, Lucide React, `qrcode`, `jsqr`, Vite 7
 - **Backend**: Node.js 24, Express 4, Helmet, Cookie-Parser, Express-Rate-Limit, Multer 2
 - **Database**: SQLite via Node.js native `node:sqlite` (`WAL` mode, foreign keys, `BEGIN IMMEDIATE` transactions, DB triggers)
-- **Testing**: Vitest + Supertest (API, RBAC, concurrency, audit immutability, CSV) & Playwright (end-to-end browser, PWA offline/online, responsive UI)
+- **Testing**: Vitest 5.1.2 + Supertest (API, RBAC, concurrency, audit immutability, CSV) & Playwright (end-to-end browser, PWA offline/online, responsive UI)
 
 ---
 
@@ -96,29 +96,33 @@ Built to replace manual spreadsheets with an audited, concurrency-safe operation
 │   ├── components/             # Layout shell, modals, QR scanner/label, badges
 │   ├── context/                # Auth, Network/Offline, Toast providers
 │   ├── hooks/useCachedQuery.js # Live query + per-user offline cache fallback
-│   ├── pages/                  # All 27 application screens
+│   ├── pages/                  # 26 page files (27 application screens)
 │   └── utils/                  # Per-user offline cache & formatters
 ├── tests/
 │   ├── backend/api.test.js     # Vitest + Supertest integration & concurrency suite
-│   └── e2e/app.spec.js         # Playwright E2E, PWA offline & responsive suite
+│   └── e2e/
+│       ├── app.spec.js         # Playwright E2E, PWA offline & responsive suite
+│       └── test-server.js      # Isolated temporary-DB server for E2E tests
 ├── .env.example                # Environment variable template
+├── index.html                  # HTML entry point & PWA metadata
 ├── package.json
-└── vite.config.js
+├── package-lock.json
+├── playwright.config.js        # Playwright E2E configuration
+├── vite.config.js              # Vite build & API proxy configuration
+└── vitest.config.js            # Vitest backend test configuration
 ```
 
 ---
 
 ## 5. Prerequisites
 
-- **Node.js**: v22.13+ or **v24+** (uses native `node:sqlite`)
+- **Node.js**: v24+ recommended (uses native `node:sqlite`)
 - **npm**: v10+
 - **Browser (for E2E tests)**: Microsoft Edge or Chromium
 
 ---
 
 ## 6. Installation Steps
-
-Use the integrated branch after all three teammates have pushed their five commits. Earlier feature branches are incomplete.
 
 ```bash
 git clone https://github.com/mohsinkhuhro/KIT-HELP.git
@@ -141,8 +145,10 @@ cp .env.example .env
 Key variables:
 - `NODE_ENV`: `development` or `production`
 - `PORT`: Server port (default `4000`)
+- `APP_ORIGIN`: Allowed application origin (default `http://localhost:5173`)
 - `DB_PATH`: Path to SQLite database file (default `./data/inventory.db`)
-- `SESSION_SECRET`: Strong 64-char random secret (required in production)
+- `UPLOAD_DIR`: Directory for uploaded item images (default `./uploads`)
+- `SESSION_SECRET`: Use a random value of at least 32 characters in production. Avoid the placeholder `change-me`.
 - `SESSION_INACTIVITY_MINUTES`: Default inactivity timeout (also editable in Admin Settings)
 - `COOKIE_SECURE`: Set `true` behind HTTPS in production
 - `BACKUP_DIR` / `BACKUP_INTERVAL_HOURS` / `BACKUP_RETENTION_DAYS`: Automated daily backups
@@ -167,10 +173,10 @@ npm run db:seed
 
 ## 9. How to Create the First Admin (Production)
 
-Never use demo seed passwords in production. Create the first Admin via CLI:
+Set ADMIN_NAME, ADMIN_EMAIL and a unique ADMIN_PASSWORD in the service environment. On the running service, create the first administrator with a new email address. Remove the temporary values after setup.
 
 ```bash
-ADMIN_NAME="Your Admin Name" ADMIN_EMAIL="admin@yourdomain.org" ADMIN_PASSWORD="StrongPassword123!" npm run db:create-admin
+npm run db:create-admin
 ```
 
 ---
@@ -192,64 +198,75 @@ npm run dev:client
 
 ---
 
-## 11. Production Build & Start Commands
+## 11. Production build
 
-Build the optimized frontend bundle (`dist/`) and start the unified production Express server (serves both `/api/*` and the built PWA frontend):
+Run these commands from the repository root on the build machine. Vite and Tailwind are development dependencies, so keep them installed until the build finishes.
 
-```bash
+If your local `.env` sets `NODE_ENV=development`, set `NODE_ENV=production` for the release build to avoid including the development version of React. In PowerShell use `$env:NODE_ENV = "production"` for the build session. On Linux or macOS use `NODE_ENV=production npm run build` for the build step.
+
+```sh
+npm ci --include=dev
 npm run build
-NODE_ENV=production npm start
 ```
+
+Check that `dist/index.html` exists. Keep the entire `dist/` folder with the backend. Complete the production configuration in section 13 before starting the server.
 
 ---
 
-## 12. Testing Commands
+## 12. Testing
 
-Run backend unit, RBAC, concurrency, audit immutability, and CSV tests:
+Windows uses Microsoft Edge by default. On macOS and Linux, install Playwright Chromium once after installing dependencies.
 
-```bash
-npm test
+```sh
+npx playwright install chromium
 ```
 
-Run full end-to-end browser, PWA offline/online, and responsive Playwright tests (after `npm run build`):
+On Linux hosts that need browser system libraries, use `npx playwright install --with-deps chromium` with appropriate permissions. To use Chromium on Windows, install it as above and run `$env:PW_CHANNEL = 'chromium'` in PowerShell.
 
-```bash
-npm run test:e2e
+Run all checks from the project root with development dependencies installed.
+
+```sh
+npm run test:all
 ```
+
+This runs the backend tests, builds the frontend and runs Playwright in sequence. For individual checks, use `npm test`, `npm run build` and `npm run test:e2e`. Build before running browser tests and leave port 4100 free for the test server.
 
 ---
 
-## 13. Alternative VM Deployment & HTTPS Steps
+## 13. VM deployment and HTTPS
 
-PWA installation and camera QR scanning require **HTTPS**.
+1. Use Node.js 24 and build as described in section 11. If deploying a prebuilt release, include its matching `dist/` directory and run `npm ci --omit=dev` on the target host. If you built directly on the target, you can run `npm prune --omit=dev` after building and testing.
+2. For a new deployment, copy `.env.example` to `.env`. Preserve any existing production configuration. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, and `APP_ORIGIN` to your public HTTPS origin. Set `SESSION_SECRET` to a fresh value generated with the following command.
 
-1. Provision a Linux/Windows VM or container with Node.js 24+.
-2. Clone repository and run `npm ci --include=dev` followed by `npm run build`.
-3. Create `.env` with `NODE_ENV=production`, `COOKIE_SECURE=true`, and a generated `SESSION_SECRET`:
-   ```bash
+   ```sh
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
-4. Run `npm run db:migrate` and create the initial Admin using `npm run db:create-admin`.
-5. Run the Node server under a process manager (e.g. `pm2 start server/server.js --name learnobots-inventory` or systemd).
-6. Place **Caddy** (recommended, see `deploy/Caddyfile`) or Nginx in front of port `4000` to terminate TLS with automatic Let's Encrypt certificates.
+
+3. Configure persistent, writable directories for the database, uploads and backups. Keep backups separate from the live database. Run `npm run db:migrate`.
+4. On first setup, replace the example administrator details with your own credentials and run `npm run db:create-admin`. Remove the bootstrap password from the environment afterward. Skip demo seeding in production.
+5. Start the application with `npm start` from the project root. For ongoing operation configure a service manager to run `node server/server.js` from that directory.
+6. Replace the sample domain in `deploy/Caddyfile` and configure Caddy or Nginx to forward HTTPS traffic to the backend on port 4000. Keep the backend port private. Verify the homepage, `/api/health`, login and camera scanning over HTTPS.
 
 ---
 
-## 14. Backup & Recovery Instructions
+## 14. Backup and recovery
 
-The running server automatically creates an online snapshot backup every `BACKUP_INTERVAL_HOURS` (default 24h) using SQLite `VACUUM INTO`, and Admin can trigger one anytime from **Settings -> Run Backup Now**.
+The server creates SQLite snapshots every `BACKUP_INTERVAL_HOURS` while running. The default is 24 hours. Administrators can also use **Settings → Run Backup Now** or run the following command.
 
-### Manual Backup
-
-```bash
+```sh
 npm run db:backup
 ```
 
-### Restore Procedure
+Retention uses file modification time and applies to regular files matching the timestamped inventory backup naming pattern. Store unrelated files elsewhere. Back up uploaded files separately.
 
-1. Stop the running server (`pm2 stop learnobots-inventory` or stop systemd unit).
-2. Run the restore script (automatically verifies `PRAGMA integrity_check` and saves a `.bak` safety copy of the current DB before replacing):
-   ```bash
-   node scripts/restore.js ./backups/inventory-backup-YYYY-MM-DDTHH-MM-SS-SSSZ.db
+### Restore a trusted snapshot
+
+1. Stop the server and close all SQLite connections. Keep an independent copy of the current data. If SQLite journal, WAL or SHM files remain, resolve the database state before continuing. Do not delete these files manually.
+2. Replace the example filename with your actual snapshot path.
+
+   ```sh
+   npm run db:restore -- ./backups/inventory-backup-YYYY-MM-DDTHH-MM-SS-SSSZ.db
    ```
-3. Start the server again and verify `/api/health` and dashboard counts.
+
+3. The script checks the staged database against the current schema and migration versions, then verifies SQLite integrity and foreign keys. A different schema version may require a matching application release. Before replacing an existing database, the script saves a timestamped `.bak` copy beside it.
+4. After a successful restore, restart the server and verify `/api/health`, dashboard totals and sample inventory records.
