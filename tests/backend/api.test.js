@@ -23,6 +23,7 @@ async function loginAs(email, password) {
 describe('Learn O Bots Inventory API - Core Business Logic, Security & Concurrency', () => {
   beforeAll(async () => {
     process.env.NODE_ENV = 'test'
+    process.env.ADMIN_PASSWORD = 'Admin@1234'
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lob-test-'))
     const created = createApp({
       config: {
