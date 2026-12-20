@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Cpu, LogIn, AlertCircle } from 'lucide-react'
+import { LogIn, AlertCircle } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 export function LoginPage() {
@@ -34,25 +34,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex items-center justify-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-slate-900 text-teal-400 flex items-center justify-center">
-            <Cpu className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 leading-tight">Learn O Bots</h1>
-            <p className="text-xs text-slate-500">Kit & Inventory Management System</p>
-          </div>
+    <div className="login-stage">
+      <div className="login-panel">
+        <div className="login-art">
+          <h1 className="brand"><img src="/icons/icon.svg" width="36" height="36" alt="" />Learn O Bots</h1>
+          <p>Kit &amp; inventory<br />management</p>
+          <img src="/lab-bot.svg" alt="" />
         </div>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl sm:px-8">
-          <h2 className="text-lg font-semibold text-slate-900">Sign in to your account</h2>
-          <p className="text-sm text-slate-500 mt-1">
-            Enter your Learn O Bots credentials to continue.
-          </p>
+        <div className="login-form">
+          <h2 className="text-2xl tracking-tight font-extrabold text-slate-900">Sign in to your account</h2>
 
           {error && (
             <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 flex items-start gap-2">

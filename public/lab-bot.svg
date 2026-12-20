@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 238" fill="none">
+  <defs>
+    <linearGradient id="shell" x2=".28" y2="1"><stop stop-color="white"/><stop offset=".72" stop-color="#f4f7ff"/><stop offset="1" stop-color="#b2caff"/></linearGradient>
+    <linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#294490"/><stop offset="1" stop-color="#0c1645"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffea89"/><stop offset="1" stop-color="#ffb62d"/></linearGradient>
+    <path id="star" d="M0-15Q2-2 14 0Q2 2 0 15Q-2 2-14 0Q-2-2 0-15" fill="#fff6b4"/>
+  </defs>
+  <ellipse cx="163" cy="219" rx="103" ry="10" fill="#112aa8" opacity=".52"/>
+  <circle cx="165" cy="126" r="101" fill="#adbfff" opacity=".21"/>
+  <ellipse cx="164" cy="134" rx="153" ry="49" transform="rotate(-23 164 134)" stroke="#adccff" stroke-width="1.4" stroke-dasharray="5 5"/>
+  <use href="#star" x="51" y="87"/><use href="#star" x="260" y="33"/><use href="#star" x="274" y="172"/>
+  <path d="m80 28-20 13 12 3-10 17 26-20-13-2Z" fill="#ffdc52"/>
+  <g stroke="#152668" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M199 168q45 8 65-56" stroke-width="24"/>
+    <path d="M199 168q45 8 65-56" stroke="#abc3fe" stroke-width="15"/>
+    <g transform="rotate(19 269 94)">
+      <path d="M249 101V76a6 6 0 0 1 12 0v10-18a6 6 0 0 1 12 0v17-11a6 6 0 0 1 12 0v24q0 24-20 24-14 0-22-17l-5-11q-1-11 9-7l8 12" fill="url(#shell)" stroke-width="3.4"/>
+      <path d="M255 109q2-9 12-10" stroke="#829fec" stroke-width="3"/>
+    </g>
+    <path d="m296 63 9-6m-5 19 12-1" stroke="#ffe574"/>
+    <rect x="107" y="126" width="107" height="85" rx="39" fill="url(#shell)"/>
+    <g transform="rotate(-8 153 98)">
+      <path d="M156 47V23" stroke-width="7"/><circle cx="156" cy="20" r="10" fill="url(#gold)"/>
+      <rect x="76" y="76" width="153" height="42" rx="14" fill="url(#gold)"/>
+      <rect x="87" y="43" width="130" height="100" rx="40" fill="url(#shell)"/>
+      <rect x="97" y="61" width="106" height="66" rx="28" fill="url(#glass)" stroke="#7991d5" stroke-width="3"/>
+      <path d="M121 89v10m51-5q7-12 14 0" stroke="#77faff" stroke-width="8"/>
+      <path d="M141 104q8 10 16 0" stroke="#77faff"/>
+      <path d="M114 107h8m57 0h8" stroke="#ff9b98"/>
+      <path d="M109 80q4-10 19-11" stroke="#fff" opacity=".28"/>
+    </g>
+    <path d="m74 154 68-17 72 15-65 21Z" fill="#fff09c"/>
+    <path d="m74 154 75 17v52l-75-16Z" fill="url(#gold)"/>
+    <path d="m149 171 65-19v52l-65 19Z" fill="#ff992e"/>
+    <path d="m104 162 64-19 14 3-63 19v20l-15-3Z" fill="#fff4cb" stroke="none"/>
+    <path d="m171 197 9-14 9 9m-9-7v18" stroke="#a64c0f"/>
+    <path d="M88 141q-19-2-25 20t20 29" stroke-width="21"/>
+    <path d="M88 141q-19-2-25 20t20 29" stroke="#bacfff" stroke-width="14"/>
+    <rect x="67" y="166" width="28" height="33" rx="12" transform="rotate(12 81 182)" fill="url(#shell)"/>
+    <path d="m84 178 10 2m-12 6 10 2" stroke="#89a3e8" stroke-width="3"/>
+  </g>
+</svg>
