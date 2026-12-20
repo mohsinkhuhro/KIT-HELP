@@ -18,7 +18,7 @@ export function getConfig() {
   const backupIntervalHours = Number.parseInt(process.env.BACKUP_INTERVAL_HOURS || '24', 10)
   const backupRetentionDays = Number.parseInt(process.env.BACKUP_RETENTION_DAYS || '30', 10)
 
-  if (nodeEnv === 'production' && sessionSecret.includes('change-me')) {
+  if (nodeEnv === 'production' && (!process.env.SESSION_SECRET || sessionSecret.length < 32 || sessionSecret.includes('change-me'))) {
     throw new Error('SESSION_SECRET must be set to a strong random value in production')
   }
 
