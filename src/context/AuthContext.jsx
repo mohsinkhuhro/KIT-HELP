@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   const toast = useToast()
   const inactivityTimerRef = useRef(null)
   const activeUserIdRef = useRef(null)
+  const handledReconnect = useRef(reconnectCount)
 
   const warmOfflineCache = useCallback(async (activeUser) => {
     if (!activeUser?.id || !navigator.onLine) return
@@ -127,7 +128,10 @@ export function AuthProvider({ children }) {
 
   // Refresh user & cache automatically when reconnecting
   useEffect(() => {
-    if (reconnectCount > 0 && isOnline && user) {
+    // Notifications and profile updates can re-render this effect for the same event.
+    if (handledReconnect.current === reconnectCount) return
+    handledReconnect.current = reconnectCount
+    if (isOnline && user && activeUserIdRef.current === user.id) {
       toast.success('Connection restored. Refreshing latest data...')
       warmOfflineCache(user)
     }

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import os from 'node:os'
 import path from 'node:path'
 import request from 'supertest'
@@ -44,6 +45,17 @@ describe('Learn O Bots Inventory API - Core Business Logic, Security & Concurren
   afterAll(() => {
     db.close()
     fs.rmSync(tempDir, { recursive: true, force: true })
+  })
+
+  it('blocks the demo seed command before opening a production database', () => {
+    const dbPath = path.join(tempDir, 'production.db')
+    const result = spawnSync(process.execPath, ['server/db/seed.js'], {
+      env: { ...process.env, NODE_ENV: 'production', DB_PATH: dbPath, SESSION_SECRET: 'test-only'.repeat(6) },
+      encoding: 'utf8',
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('Demo seeding is disabled in production')
+    expect(fs.existsSync(dbPath)).toBe(false)
   })
 
   it('rejects anonymous access to protected routes and enforces CSRF header', async () => {
@@ -540,5 +552,18 @@ describe('Learn O Bots Inventory API - Core Business Logic, Security & Concurren
       .send({ email: 'admin@learnobots.local', password: 'WrongPassword1' })
     expect(blocked.status).toBe(429)
     created.db.close()
+  })
+
+  it('counts every active item on the dashboard while keeping the 200-item API limit', async () => {
+    const admin = await loginAs('admin@learnobots.local', 'Admin@1234')
+    const before = (await admin.get('/api/dashboard')).body.data.summary
+    const add = db.prepare('INSERT INTO items (item_code, name, category, quantity_on_hand, unit_of_measure) VALUES (?, ?, ?, 2, ?)')
+    for (let i = 0; i < 201; i++) add.run('EXTRA-' + i, 'Extra ' + i, 'Extra parts', 'pcs')
+    const inventory = await admin.get('/api/inventory?limit=10000').expect(200)
+    expect(inventory.body.data.items).toHaveLength(200)
+    const { summary, category_breakdown } = (await admin.get('/api/dashboard').expect(200)).body.data
+    expect(summary.total_item_types).toBe(before.total_item_types + 201)
+    expect(summary.total_on_hand).toBe(before.total_on_hand + 402)
+    expect(category_breakdown.find(c => c.category === 'Extra parts').on_hand).toBe(402)
   })
 })

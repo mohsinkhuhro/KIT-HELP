@@ -47,24 +47,28 @@ export function NetworkProvider({ children }) {
       e.preventDefault()
       setInstallPromptEvent(e)
     }
+    const onInstalled = () => setInstallPromptEvent(null)
+    window.addEventListener('appinstalled', onInstalled)
     window.addEventListener('beforeinstallprompt', onBeforeInstall)
 
     return () => {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('appinstalled', onInstalled)
       window.removeEventListener('beforeinstallprompt', onBeforeInstall)
     }
   }, [handleOnline, handleOffline])
 
   const triggerInstall = useCallback(async () => {
     if (!installPromptEvent) return false
-    installPromptEvent.prompt()
-    const choice = await installPromptEvent.userChoice
-    if (choice.outcome === 'accepted') {
-      setInstallPromptEvent(null)
-      return true
+    // Browsers only allow a deferred prompt to be used once, even on dismissal.
+    setInstallPromptEvent(null)
+    try {
+      await installPromptEvent.prompt()
+      return (await installPromptEvent.userChoice).outcome === 'accepted'
+    } catch {
+      return false
     }
-    return false
   }, [installPromptEvent])
 
   return (

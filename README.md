@@ -1,8 +1,42 @@
 # KIT-HELP — Learn O Bots Kit & Inventory Management System
 
-A production-quality, Progressive Web App (PWA) for managing robotics inventory, individually tracked physical units, kit templates, physical kit assemblies, project allocations, check-out/check-in transactions, approval requests, QR labels/scanning, CSV import/export, and tamper-resistant audit logs.
+A mobile-first Progressive Web App (PWA) for managing robotics inventory, individually tracked physical units, kit templates, physical kit assemblies, project allocations, check-out/check-in transactions, approval requests, QR labels/scanning, CSV import/export, and tamper-resistant audit logs.
 
 ---
+
+## Mobile release and Railway deployment
+
+### Local preview
+
+Use Node 24 in the project root on the main branch. Run these commands on a clean development database.
+
+~~~sh
+npm ci
+npm run db:seed
+npm run build
+npm start
+~~~
+
+Open http://localhost:4000 with the local demo account **admin@learnobots.local** and **Admin@1234**. The seeder skips databases that already have users. If you set `ADMIN_PASSWORD` before seeding, use that password for the demo administrator. Run `npm run test:all` for the API tests, build and browser tests. On Windows PowerShell, use `npm.cmd` if script execution is restricted.
+
+Below 1024 CSS pixels, Home, Inventory, Scan, Kits and Requests stay at the bottom of authenticated screens. The drawer holds projects and role-specific tools. Desktop keeps the sidebar.
+
+Eligible browsers can offer installation after four seconds on the dashboard. The native prompt requires a tap. Safari on iPhone and iPad shows instructions for Share and Add to Home Screen. Dismissal pauses the card for seven days when local storage is available. Use the production build for the service worker.
+
+### Railway setup
+
+Use the project root containing `Dockerfile`, `railway.json` and `package.json`. One Express process serves the React build and API. SQLite and local uploads make a single instance the simplest deployment.
+
+1. Connect the main branch to one Railway service. Keep one replica. Attach a persistent volume at **/data** before entering any real data. The Dockerfile selects Node 24 and sets `DB_PATH=/data/inventory.db`, `UPLOAD_DIR=/data/uploads`, `BACKUP_DIR=/data/backups`, `NODE_ENV=production` and `COOKIE_SECURE=true`. Leave `PORT` to Railway.
+2. Generate a new secret locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Set `SESSION_SECRET` in Railway variables. Keep .env files and demo databases out of Git.
+3. Deploy and generate a public domain. Set `APP_ORIGIN` to your public HTTPS URL. Startup runs migrations. The health check uses `/api/health`. Check the JSON response and load `/login`.
+4. For the first administrator, supply `ADMIN_NAME`, `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` as temporary private variables. In a shell on the **running service** run `npm run db:create-admin`. Remove these three variables afterward. The demo seed command is disabled in production.
+5. Sign in, create a disposable item with an image, redeploy and confirm both survive. Verify camera permission and installation on an actual phone. Schedule volume backups and keep an independent copy of database snapshots and uploads off the volume. Test recovery before accepting real inventory.
+6. Connect password reset email delivery before a public launch. The backend creates reset tokens but only exposes them during local development and testing. For a pilot, restrict access at the hosting layer and manually review new accounts.
+
+Supabase Postgres would require replacing the SQLite driver, statements, triggers, transaction handling and backup tools. Consider that migration if you need several application instances or a managed database. Plan object storage for shared uploads.
+
+See [Railway volumes](https://docs.railway.com/volumes), [Railway deployment configuration](https://docs.railway.com/config-as-code/reference), [health checks](https://docs.railway.com/deployments/healthchecks) and [Supabase database](https://supabase.com/docs/guides/database/overview).
 
 ## 1. Project Overview
 
@@ -114,7 +148,7 @@ Key variables:
 - `APP_ORIGIN`: Allowed application origin (default `http://localhost:5173`)
 - `DB_PATH`: Path to SQLite database file (default `./data/inventory.db`)
 - `UPLOAD_DIR`: Directory for uploaded item images (default `./uploads`)
-- `SESSION_SECRET`: Strong random secret (required in production; must not include the placeholder `change-me`)
+- `SESSION_SECRET`: Use a random value of at least 32 characters in production. Avoid the placeholder `change-me`.
 - `SESSION_INACTIVITY_MINUTES`: Default inactivity timeout (also editable in Admin Settings)
 - `COOKIE_SECURE`: Set `true` behind HTTPS in production
 - `BACKUP_DIR` / `BACKUP_INTERVAL_HOURS` / `BACKUP_RETENTION_DAYS`: Automated daily backups
@@ -139,10 +173,10 @@ npm run db:seed
 
 ## 9. How to Create the First Admin (Production)
 
-Never use demo seed passwords in production. Create the first Admin via CLI:
+Set ADMIN_NAME, ADMIN_EMAIL and a unique ADMIN_PASSWORD in the service environment. On the running service, create the first administrator with a new email address. Remove the temporary values after setup.
 
 ```bash
-ADMIN_NAME="Your Admin Name" ADMIN_EMAIL="admin@yourdomain.org" ADMIN_PASSWORD="StrongPassword123!" npm run db:create-admin
+npm run db:create-admin
 ```
 
 ---
@@ -199,7 +233,7 @@ This runs the backend tests, builds the frontend and runs Playwright in sequence
 
 ---
 
-## 13. Production deployment and HTTPS
+## 13. VM deployment and HTTPS
 
 1. Use Node.js 24 and build as described in section 11. If deploying a prebuilt release, include its matching `dist/` directory and run `npm ci --omit=dev` on the target host. If you built directly on the target, you can run `npm prune --omit=dev` after building and testing.
 2. For a new deployment, copy `.env.example` to `.env`. Preserve any existing production configuration. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, and `APP_ORIGIN` to your public HTTPS origin. Set `SESSION_SECRET` to a fresh value generated with the following command.

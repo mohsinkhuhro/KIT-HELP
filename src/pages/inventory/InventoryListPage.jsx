@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Plus,
+  SlidersHorizontal,
+  Cpu,
+  Cog,
+  Radio,
+  MapPin,
   Search,
   Download,
   Upload,
@@ -21,11 +26,14 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { EmptyState, ErrorState, LoadingSpinner } from '../../components/common/EmptyState'
 import { Modal } from '../../components/common/Modal'
 
+const categoryIcons = new Map([['Controllers', Cpu], ['Sensors', Radio], ['Actuators & Motors', Cog]])
+
 export function InventoryListPage() {
   const { user } = useAuth()
   const { isOnline, reconnectCount, refreshLastUpdated } = useNetwork()
   const toast = useToast()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
+  const [expanded, setExpanded] = useState(false)
 
   const staff = hasStaffAccess(user)
   const exportAllowed = canExportCsv(user)
@@ -122,8 +130,8 @@ export function InventoryListPage() {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
-    setPage(1)
-    fetchInventory()
+    if (page === 1) fetchInventory()
+    else setPage(1)
   }
 
   const handleExportCsv = async () => {
@@ -185,17 +193,18 @@ export function InventoryListPage() {
     }
   }
 
+  const activeFilters = [category, status, locationFilter, projectFilter, lowStockOnly, includeArchived, sort !== 'name_asc'].filter(Boolean).length
   const items = data?.items || []
   const total = data?.total || 0
   const totalPages = Math.max(1, Math.ceil(total / 20))
 
   return (
-    <div className="space-y-5">
+    <div className="inventory space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">Inventory</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Track on-hand, allocated, and available stock across all robotics parts and tools.
+            {total} item types
           </p>
         </div>
 
@@ -241,14 +250,14 @@ export function InventoryListPage() {
 
       {/* Filters Bar */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-        <form onSubmit={handleSearchSubmit} className="flex flex-col md:flex-row gap-2.5">
-          <div className="relative flex-1">
+        <form onSubmit={handleSearchSubmit} className="flex gap-2">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by item name, ID (ITM-0001), or category..."
+              placeholder="Name, ID or category"
               aria-label="Search inventory"
               className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:border-teal-600 focus:outline-none"
             />
@@ -260,113 +269,119 @@ export function InventoryListPage() {
             Search
           </button>
         </form>
+        <button className="md:hidden flex items-center gap-2 text-sm text-teal-700 font-bold w-full" aria-expanded={expanded} aria-controls="inventory-filters" onClick={() => setExpanded(!expanded)}>
+          <SlidersHorizontal size={16} /> Filters &amp; sort {activeFilters > 0 && '(' + activeFilters + ')'}
+          <span className="ml-auto">{expanded ? 'Hide' : 'Show'}</span>
+        </button>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value)
-              setPage(1)
-            }}
-            aria-label="Filter by category"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
-          >
-            <option value="">All Categories</option>
-            {(data?.categories || []).map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value)
-              setPage(1)
-            }}
-            aria-label="Filter by status"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
-          >
-            <option value="">All Statuses</option>
-            <option value="In Stock">In Stock</option>
-            <option value="Checked Out">Checked Out</option>
-            <option value="In Project">In Project</option>
-            <option value="Under Repair">Under Repair</option>
-            <option value="Lost/Damaged">Lost/Damaged</option>
-            <option value="Retired">Retired</option>
-          </select>
-
-          <select
-            value={locationFilter}
-            onChange={(e) => {
-              setLocationFilter(e.target.value)
-              setPage(1)
-            }}
-            aria-label="Filter by location"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
-          >
-            <option value="">All Locations</option>
-            {(data?.locations || []).map((loc) => (
-              <option key={loc} value={loc}>{loc}</option>
-            ))}
-          </select>
-
-          <select
-            value={projectFilter}
-            onChange={(e) => {
-              setProjectFilter(e.target.value)
-              setPage(1)
-            }}
-            aria-label="Filter by project"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
-          >
-            <option value="">All Projects</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
-            ))}
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            aria-label="Sort items"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
-          >
-            <option value="name_asc">Name (A–Z)</option>
-            <option value="name_desc">Name (Z–A)</option>
-            <option value="code_asc">Item ID</option>
-            <option value="qty_desc">Highest Stock</option>
-            <option value="qty_asc">Lowest Stock</option>
-            <option value="updated_desc">Recently Updated</option>
-          </select>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600">
-          <label className="inline-flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={lowStockOnly}
+        <div id="inventory-filters" className={expanded ? 'block' : 'hidden md:block'}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <select
+              value={category}
               onChange={(e) => {
-                setLowStockOnly(e.target.checked)
+                setCategory(e.target.value)
                 setPage(1)
               }}
-              className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
-            />
-            <span>Low-stock items only</span>
-          </label>
-          {staff && (
+              aria-label="Filter by category"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
+            >
+              <option value="">All Categories</option>
+              {(data?.categories || []).map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value)
+                setPage(1)
+              }}
+              aria-label="Filter by status"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
+            >
+              <option value="">All Statuses</option>
+              <option value="In Stock">In Stock</option>
+              <option value="Checked Out">Checked Out</option>
+              <option value="In Project">In Project</option>
+              <option value="Under Repair">Under Repair</option>
+              <option value="Lost/Damaged">Lost/Damaged</option>
+              <option value="Retired">Retired</option>
+            </select>
+
+            <select
+              value={locationFilter}
+              onChange={(e) => {
+                setLocationFilter(e.target.value)
+                setPage(1)
+              }}
+              aria-label="Filter by location"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
+            >
+              <option value="">All Locations</option>
+              {(data?.locations || []).map((loc) => (
+                <option key={loc} value={loc}>{loc}</option>
+              ))}
+            </select>
+
+            <select
+              value={projectFilter}
+              onChange={(e) => {
+                setProjectFilter(e.target.value)
+                setPage(1)
+              }}
+              aria-label="Filter by project"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
+            >
+              <option value="">All Projects</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </select>
+
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort items"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-teal-600 focus:outline-none"
+            >
+              <option value="name_asc">Name (A–Z)</option>
+              <option value="name_desc">Name (Z–A)</option>
+              <option value="code_asc">Item ID</option>
+              <option value="qty_desc">Highest Stock</option>
+              <option value="qty_asc">Lowest Stock</option>
+              <option value="updated_desc">Recently Updated</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 pt-3 text-xs text-slate-600">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={includeArchived}
+                checked={lowStockOnly}
                 onChange={(e) => {
-                  setIncludeArchived(e.target.checked)
+                  setLowStockOnly(e.target.checked)
                   setPage(1)
                 }}
                 className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
               />
-              <span>Include archived items</span>
+              <span>Low-stock items only</span>
             </label>
-          )}
+            {staff && (
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeArchived}
+                  onChange={(e) => {
+                    setIncludeArchived(e.target.checked)
+                    setPage(1)
+                  }}
+                  className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                />
+                <span>Include archived items</span>
+              </label>
+            )}
+          </div>
         </div>
       </div>
 
@@ -383,7 +398,28 @@ export function InventoryListPage() {
         />
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-slate-100">
+            {items.map(item => {
+              const Icon = categoryIcons.get(item.category) || Package
+              return (
+                <Link key={item.id} to={`/inventory/${item.id}`} className="stock-row">
+                  {item.image_url ? <img src={item.image_url} alt="" /> : <span><Icon size={21} /></span>}
+                  <div className="min-w-0">
+                    <h2>{item.name}</h2>
+                    <p>{item.item_code} · {item.category}</p>
+                    {item.storage_location && <p><MapPin size={12} className="inline" /> {item.storage_location}</p>}
+                    <p>{item.quantity_on_hand} on hand · {item.allocated_quantity} allocated</p>
+                  </div>
+                  <div className="text-right text-xs">
+                    <b className={item.is_low_stock ? 'text-rose-700' : 'text-emerald-700'}>{item.available_quantity}</b>
+                    <p>{item.is_low_stock ? 'Low stock' : 'Available'}</p>
+                    <StatusBadge value={item.is_archived ? 'Retired' : item.status} />
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase tracking-wider">

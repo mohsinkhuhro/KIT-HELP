@@ -135,7 +135,7 @@ export function CheckinPage() {
       <div>
         <h1 className="text-xl font-bold text-slate-900">Check-In Resources</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Return checked-out kits, units, and items back to the store and record condition or missing parts.
+          Inspect returned equipment and record any missing parts.
         </p>
       </div>
 
@@ -146,7 +146,7 @@ export function CheckinPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by assignment code, project, holder, kit, or item..."
+            aria-label="Search check-outs" placeholder="Code, project, holder or item"
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:border-teal-600 focus:outline-none"
           />
         </div>
@@ -155,12 +155,28 @@ export function CheckinPage() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={ArrowDownLeft}
-          title="No active check-outs to return"
-          description="All assigned kits and items have been checked in."
+          title={search.trim() ? 'No matching check-outs' : 'No active check-outs to return'}
+          description={search.trim() ? 'Try another item or project.' : 'All assigned kits and items have been checked in.'}
         />
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-slate-100">
+            {filtered.map(a => (
+              <article key={a.id} className="p-4 text-sm space-y-2 break-words">
+                <p className="font-mono text-xs text-slate-500">{a.assignment_code}</p>
+                <h2 className="font-bold">{a.kit_name || a.item_name} {a.unit_code} × {a.quantity_outstanding}</h2>
+                <p>{a.responsible_user_name} · {a.project_title}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={a.is_overdue ? 'text-rose-700' : 'text-slate-600'}>
+                    {a.is_overdue ? 'Overdue' : 'Due'} {formatDate(a.expected_return_date)}
+                  </span>
+                  <button onClick={() => openCheckinModal(a)} disabled={!isOnline}
+                    className="rounded-lg bg-teal-700 text-white px-4 shrink-0 disabled:opacity-50">Check-In</button>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">

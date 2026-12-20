@@ -40,7 +40,7 @@ export function ProjectsListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Current Projects</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Projects, assigned Learn O Bots members, and allocated kits and equipment.
+            {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
           </p>
         </div>
 
@@ -59,15 +59,16 @@ export function ProjectsListPage() {
 
       {/* Filter Tabs + Search */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 self-start">
+        <div className="grid grid-cols-3 sm:flex rounded-lg bg-slate-50 p-1">
           {['Active', 'Completed', 'All'].map((tab) => (
             <button
               key={tab}
               type="button"
+              aria-pressed={statusFilter === tab}
               onClick={() => setStatusFilter(tab)}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              className={`px-1 sm:px-3.5 min-h-11 rounded-lg text-xs font-semibold transition-colors ${
                 statusFilter === tab
-                  ? 'bg-white text-slate-900 shadow-sm'
+                  ? 'bg-teal-700 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -106,7 +107,7 @@ export function ProjectsListPage() {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-base font-semibold text-slate-900 truncate">{p.title}</h2>
+                    <h2 className="text-base font-semibold text-slate-900 break-words">{p.title}</h2>
                     <p className="text-xs font-mono text-slate-500 mt-0.5">{p.project_code}</p>
                   </div>
                   <StatusBadge value={p.status} />
@@ -117,14 +118,14 @@ export function ProjectsListPage() {
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1">
                     <Users className="w-3.5 h-3.5 text-slate-400" />
-                    {p.member_count} member(s)
+                    {p.member_count} {p.member_count === 1 ? 'member' : 'members'}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <PackageCheck className="w-3.5 h-3.5 text-slate-400" />
-                    {p.active_assignment_count} active item(s)/kit(s)
+                    {p.active_assignment_count} assigned
                   </span>
                 </div>
                 {p.overdue_count > 0 ? (

@@ -8,6 +8,7 @@ import {
   Clock,
   Wrench,
   Boxes,
+  ChevronRight,
   ClipboardList,
   ArrowUpRight,
   ArrowDownLeft,
@@ -36,165 +37,102 @@ export function DashboardPage() {
   const recentActivities = data?.recent_activities || []
   const categories = data?.category_breakdown || []
 
-  const kpis = [
-    {
-      label: 'Total Units On-Hand',
-      value: summary.total_on_hand ?? 0,
-      sub: `${summary.total_item_types ?? 0} item types`,
-      icon: Package,
-      tone: 'text-slate-700 bg-slate-100',
-    },
-    {
-      label: 'Available Stock',
-      value: summary.total_available ?? 0,
-      sub: `${summary.total_allocated ?? 0} allocated`,
-      icon: CheckCircle2,
-      tone: 'text-emerald-700 bg-emerald-50',
-    },
-    {
-      label: 'In Projects / Checked Out',
-      value: summary.in_projects_assignments ?? 0,
-      sub: `${summary.checked_out_items ?? 0} standalone items`,
-      icon: FolderKanban,
-      tone: 'text-indigo-700 bg-indigo-50',
-    },
-    {
-      label: 'Under Repair',
-      value: summary.total_under_repair ?? 0,
-      sub: `${summary.kits_under_repair ?? 0} kits in repair`,
-      icon: Wrench,
-      tone: 'text-orange-700 bg-orange-50',
-    },
-    {
-      label: 'Low-Stock Alerts',
-      value: summary.low_stock_count ?? 0,
-      sub: 'At or below threshold',
-      icon: AlertTriangle,
-      tone: (summary.low_stock_count ?? 0) > 0 ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-100',
-    },
-    {
-      label: 'Overdue Returns',
-      value: summary.overdue_count ?? 0,
-      sub: `${summary.active_projects_count ?? 0} active projects`,
-      icon: Clock,
-      tone: (summary.overdue_count ?? 0) > 0 ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-100',
-    },
+  const stats = [
+    ['On hand', summary.total_on_hand, (summary.total_item_types ?? 0) + ' item types', Package, 'blue', '/inventory'],
+    ['Available', summary.total_available, (summary.total_allocated ?? 0) + ' allocated', CheckCircle2, 'mint', '/inventory'],
+    ['Assignments', summary.in_projects_assignments, (summary.checked_out_items ?? 0) + ' standalone items', FolderKanban, 'purple', '/projects'],
+    ['Under repair', summary.total_under_repair, (summary.kits_under_repair ?? 0) + ' kits in repair', Wrench, 'apricot', '/inventory?status=Under%20Repair'],
   ]
+  const date = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).format(new Date())
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="dashboard space-y-5">
+      <section className="welcome">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Operations Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Real-time stock availability, physical kits, project allocations, and store activity.
-          </p>
+          <p>{date}</p>
+          <h1 aria-label="Operations Dashboard">Hi, {user.name.trim().split(/\s+/)[0]}!</h1>
+          <div className="desk-actions">
+            {staff ? (
+              <>
+                <Link to="/operations/checkout" aria-disabled={!isOnline} onClick={e => !isOnline && e.preventDefault()}>
+                  <ArrowUpRight size={17} /> Check-Out
+                </Link>
+                <Link to="/operations/checkin" aria-disabled={!isOnline} onClick={e => !isOnline && e.preventDefault()}>
+                  <ArrowDownLeft size={17} /> Check-In
+                </Link>
+              </>
+            ) : (
+              <Link to="/requests"><ClipboardList size={17} /> Request Equipment</Link>
+            )}
+          </div>
         </div>
+        <img src="/lab-bot.svg" alt="" />
+      </section>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {staff ? (
-            <>
-              <Link
-                to="/operations/checkout"
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 ${
-                  !isOnline ? 'pointer-events-none opacity-50' : ''
-                }`}
-              >
-                <ArrowUpRight className="w-4 h-4" />
-                Check-Out
-              </Link>
-              <Link
-                to="/operations/checkin"
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 ${
-                  !isOnline ? 'pointer-events-none opacity-50' : ''
-                }`}
-              >
-                <ArrowDownLeft className="w-4 h-4" />
-                Check-In
-              </Link>
-            </>
-          ) : (
-            <Link
-              to="/requests"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 text-white text-sm font-medium hover:bg-teal-800"
-            >
-              <ClipboardList className="w-4 h-4" />
-              Request Equipment
+      <section>
+        <div className="section-title">
+          <h2>Inventory overview</h2>
+          <Link to="/inventory">View all <ChevronRight size={15} /></Link>
+        </div>
+        <div className="stat-grid">
+          {stats.map(([label, value, note, Icon, color, to]) => (
+            <Link key={label} to={to} className="stat">
+              <span className={color}><Icon size={19} /></span>
+              <h3>{label}</h3>
+              <strong>{(value ?? 0).toLocaleString()}</strong>
+              <p>{note}</p>
             </Link>
-          )}
+          ))}
         </div>
-      </div>
-
-      {/* KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {kpis.map((kpi) => {
-          const Icon = kpi.icon
-          return (
-            <div key={kpi.label} className="bg-white border border-slate-200 rounded-xl p-4 flex items-start justify-between">
-              <div>
-                <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-                <p className="text-2xl font-bold text-slate-900 tabular-nums mt-1">{kpi.value}</p>
-                <p className="text-xs text-slate-500 mt-1">{kpi.sub}</p>
-              </div>
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${kpi.tone}`}>
-                <Icon className="w-4 h-4" />
-              </div>
-            </div>
-          )
-        })}
-      </div>
+        <div className="alerts">
+          <Link to="/inventory?lowStock=true" className={summary.low_stock_count ? 'low' : 'clear'}><AlertTriangle size={17} /><b>{summary.low_stock_count ?? 0}</b> low stock<ChevronRight size={15} /></Link>
+          <a href="#overdue" className={summary.overdue_count ? 'late' : 'clear'}><Clock size={17} /><b>{summary.overdue_count ?? 0}</b> overdue<ChevronRight size={15} /></a>
+        </div>
+      </section>
 
       {/* Kit Status Strip + Category Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
               <Boxes className="w-4 h-4 text-teal-700" />
-              Physical Kit Readiness
+              Kit readiness
             </h2>
             <Link to="/kits" className="text-xs font-medium text-teal-700 hover:text-teal-800">
-              View all kits
+              All kits →
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-              <p className="text-xs text-slate-500">Total Kits</p>
-              <p className="text-lg font-bold text-slate-900 tabular-nums">{summary.total_kits ?? 0}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-emerald-50/60 border border-emerald-200">
-              <p className="text-xs text-emerald-800">In Stock</p>
-              <p className="text-lg font-bold text-emerald-900 tabular-nums">{summary.kits_in_stock ?? 0}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-indigo-50/60 border border-indigo-200">
-              <p className="text-xs text-indigo-800">In Project</p>
-              <p className="text-lg font-bold text-indigo-900 tabular-nums">{summary.kits_in_project ?? 0}</p>
-            </div>
-            <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-200">
-              <p className="text-xs text-amber-800">Missing Parts</p>
-              <p className="text-lg font-bold text-amber-900 tabular-nums">{summary.kits_incomplete ?? 0}</p>
-            </div>
+          <div className="kit-stats">
+            <div><b>{summary.total_kits ?? 0}</b>Total kits</div>
+            <div><b>{summary.kits_in_stock ?? 0}</b>In stock</div>
+            <div><b>{summary.kits_in_project ?? 0}</b>In project</div>
+            <div><b>{summary.kits_incomplete ?? 0}</b>Incomplete</div>
           </div>
+          <Link to="/projects" className="project-line">
+            <FolderKanban size={17} /> Active projects
+            <strong>{summary.active_projects_count ?? 0}</strong><ChevronRight size={15} />
+          </Link>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold text-slate-900">Stock by Category</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Stock by category</h2>
             <Link to="/inventory" className="text-xs font-medium text-teal-700 hover:text-teal-800">
-              Open inventory
+              Inventory →
             </Link>
           </div>
           {categories.length === 0 ? (
             <p className="text-sm text-slate-500">No inventory categories recorded yet.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="bars space-y-3">
               {categories.slice(0, 5).map((cat) => {
                 const availPct = cat.on_hand > 0 ? Math.round((cat.available / cat.on_hand) * 100) : 0
                 return (
                   <div key={cat.category}>
-                    <div className="flex items-center justify-between text-xs mb-1">
+                    <div className="flex items-center justify-between gap-2 text-xs mb-1">
                       <span className="font-medium text-slate-700">{cat.category}</span>
-                      <span className="text-slate-500 tabular-nums">
-                        {cat.available} avail / {cat.on_hand} on-hand
+                      <span className="text-slate-500 tabular-nums shrink-0">
+                        {cat.available} / {cat.on_hand} available
                       </span>
                     </div>
                     <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -209,7 +147,7 @@ export function DashboardPage() {
       </div>
 
       {/* Low Stock + Overdue */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Low-Stock Items</h2>
@@ -242,7 +180,7 @@ export function DashboardPage() {
           )}
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <section id="overdue" className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">Overdue Resources</h2>
             {staff && (
@@ -277,7 +215,7 @@ export function DashboardPage() {
       </div>
 
       {/* Pending Requests + Active Projects + Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">

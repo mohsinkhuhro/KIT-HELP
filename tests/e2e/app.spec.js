@@ -101,7 +101,7 @@ test.describe('Learn O Bots Full-Stack E2E & PWA Verification', () => {
 
     // Navigate to Inventory to ensure cached data is populated
     await page.goto('/inventory')
-    await expect(page.getByText('DC Geared Motor 12V 300RPM')).toBeVisible()
+    await expect(page.getByRole('link', { name: /DC Geared Motor 12V 300RPM/ })).toBeVisible()
 
     // Wait briefly for Service Worker registration & offline cache warm-up
     await page.waitForTimeout(800)
@@ -115,12 +115,15 @@ test.describe('Learn O Bots Full-Stack E2E & PWA Verification', () => {
     await expect(offlineBanner).toBeVisible()
     await expect(offlineBanner).toContainText('No internet connection')
     await expect(offlineBanner).toContainText('Last updated:')
-    await expect(page.getByText('DC Geared Motor 12V 300RPM')).toBeVisible()
+    await expect(page.getByRole('link', { name: /DC Geared Motor 12V 300RPM/ })).toBeVisible()
 
     // Reconnect (Acceptance Test 5)
+    const refreshed = page.waitForResponse(res => res.url().endsWith('/api/dashboard') && res.ok())
     await context.setOffline(false)
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
     await expect(offlineBanner).toBeHidden()
+    await refreshed
+    await expect(page.getByText('Connection restored.', { exact: false })).toHaveCount(1)
 
     // Logout clears cached data cleanly
     await page.getByRole('button', { name: 'Sign Out' }).click()
@@ -145,4 +148,52 @@ test.describe('Learn O Bots Full-Stack E2E & PWA Verification', () => {
     await page.getByRole('button', { name: 'Open navigation menu' }).click()
     await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible()
   })
+})
+
+test('Bottom navigation, stock filters, QR lookup and desktop breakpoint', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await signIn(page, 'staff@learnobots.local', 'Staff@1234')
+  const nav = page.getByRole('navigation', { name: 'Quick navigation' })
+  await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+  await nav.getByRole('link', { name: 'Inventory' }).click()
+  await expect(nav.getByRole('link', { name: 'Inventory' })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: /Filters & sort/ }).click()
+  await page.getByLabel('Filter by category').selectOption('Sensors')
+  await expect(page.getByRole('link', { name: /HC-SR04/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /DC Geared/ })).toHaveCount(0)
+  await nav.getByRole('button', { name: 'Scan QR' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Close dialog' }).click()
+  for (const name of ['Kits', 'Requests', 'Home']) {
+    const link = nav.getByRole('link', { name })
+    await link.click()
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('main h1')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  }
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await expect(nav).toBeHidden()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+})
+
+test('Install card uses a one-shot browser prompt and remembers dismissal', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, 'member@learnobots.local', 'Member@1234')
+  const offer = () => page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true })
+    event.prompt = async () => { window.promptCalls = (window.promptCalls || 0) + 1 }
+    event.userChoice = Promise.resolve({ outcome: 'dismissed' })
+    window.dispatchEvent(event)
+  })
+  await offer()
+  const card = page.getByLabel('Install Learn O Bots')
+  await expect(card).toBeVisible({ timeout: 8000 })
+  await card.getByRole('button', { name: 'Install app' }).click()
+  expect(await page.evaluate(() => window.promptCalls)).toBe(1)
+  await expect(card).toBeHidden()
+  await page.reload()
+  await expect(page.locator('main h1')).toBeVisible()
+  await offer()
+  await page.waitForTimeout(4200)
+  await expect(card).toBeHidden()
 })

@@ -109,11 +109,11 @@ export function RequestsListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            {staff ? 'Equipment Requests Queue' : 'My Equipment Requests'}
+            {staff ? 'Equipment requests' : 'My requests'}
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {staff
-              ? 'Review, approve, decline, and fulfill requests through the store check-out desk.'
+              ? 'Review requests and manage check-outs.'
               : 'Submit requests for robotics kits or items and track approval status.'}
           </p>
         </div>
@@ -159,7 +159,19 @@ export function RequestsListPage() {
         />
       ) : (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-slate-100">
+            {requests.map(r => (
+              <Link key={r.id} to={`/requests/${r.id}`} className="block p-4 space-y-2 text-xs text-slate-600">
+                <div className="flex items-center justify-between">
+                  <span>{r.request_code}</span><StatusBadge value={r.status} />
+                </div>
+                <h2 className="font-bold text-sm text-slate-900">{r.kit_name || r.item_name} × {r.quantity}</h2>
+                <p>{staff && r.requester_name + ' · '}{r.project_title || r.proposed_project_title}</p>
+                <p>Needed {formatDate(r.needed_from)} · {r.available_quantity ?? '—'} available</p>
+              </Link>
+            ))}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">

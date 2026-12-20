@@ -45,7 +45,7 @@ export function KitListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-900">Physical Kits</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Track assembled kits, completeness against templates, QR labels, and project assignments.
+            {filtered.length} kits · {filtered.filter(k => k.completeness === 'Complete').length} complete
           </p>
         </div>
 
@@ -71,14 +71,14 @@ export function KitListPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="relative">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 min-[400px]:grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="relative min-[400px]:col-span-2 md:col-span-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search kit name, ID, or template..."
+            aria-label="Search kits" placeholder="Search kit name, ID or template"
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:border-teal-600 focus:outline-none"
           />
         </div>
@@ -102,7 +102,7 @@ export function KitListPage() {
           aria-label="Filter by completeness"
           className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
         >
-          <option value="">All Completeness</option>
+          <option value="">All kits</option>
           <option value="Complete">Complete</option>
           <option value="Missing Parts">Missing Parts</option>
         </select>
@@ -120,8 +120,8 @@ export function KitListPage() {
             <div key={kit.id} className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link to={`/kits/${kit.id}`} className="text-base font-semibold text-slate-900 hover:text-teal-700 truncate block">
+                  <div className="min-w-0 break-words">
+                    <Link to={`/kits/${kit.id}`} className="text-base font-semibold text-slate-900 hover:text-teal-700 block">
                       {kit.name}
                     </Link>
                     <p className="text-xs text-slate-500 font-mono mt-0.5">

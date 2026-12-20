@@ -1,10 +1,11 @@
-const SHELL_CACHE = 'lob-shell-v1'
-const ASSET_CACHE = 'lob-assets-v1'
+const SHELL_CACHE = 'lob-shell-v2'
+const ASSET_CACHE = 'lob-assets-v2'
 
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/lab-bot.svg',
   '/icons/icon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -26,7 +27,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== SHELL_CACHE && k !== ASSET_CACHE)
+            .filter((k) => k.startsWith('lob-') && k !== SHELL_CACHE && k !== ASSET_CACHE)
             .map((k) => caches.delete(k))
         )
       )

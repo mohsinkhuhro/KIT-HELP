@@ -160,7 +160,7 @@ export function CheckoutPage() {
       <div>
         <h1 className="text-xl font-bold text-slate-900">Check-Out Equipment</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Assign a physical kit, bulk item quantity, or tracked individual unit to an active project.
+          Choose equipment, a project and a recipient.
         </p>
       </div>
 
@@ -188,7 +188,7 @@ export function CheckoutPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5">
         {/* Resource Type Tabs */}
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
@@ -203,10 +203,11 @@ export function CheckoutPage() {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={resourceType === tab.id}
                 onClick={() => setResourceType(tab.id)}
-                className={`py-2 px-3 rounded-lg border text-sm font-medium transition-colors ${
+                className={`py-2 px-1 sm:px-3 rounded-lg border text-xs sm:text-sm font-semibold transition-colors ${
                   resourceType === tab.id
-                    ? 'bg-teal-50 border-teal-600 text-teal-900'
+                    ? 'bg-teal-700 border-teal-700 text-white'
                     : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >

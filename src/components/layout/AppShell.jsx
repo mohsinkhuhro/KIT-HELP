@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
   Package,
@@ -20,18 +20,34 @@ import {
   X,
   WifiOff,
   Download,
-  Cpu,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useNetwork } from '../../context/NetworkContext'
 import { canViewAuditLog, formatDateTime, hasStaffAccess, isAdmin } from '../../utils/formatters'
 import { StatusBadge } from '../common/StatusBadge'
 import { QRScannerModal } from '../common/QRScannerModal'
+import { BottomNav } from './BottomNav'
+import { InstallCard } from './InstallCard'
+
+function Brand() {
+  return (
+    <Link to="/" className="brand">
+      <img width="36" height="36" src="/icons/icon.svg" alt="" />
+      Learn O Bots
+    </Link>
+  )
+}
 
 export function AppShell() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  useEffect(() => {
+    setMobileMenuOpen(false)
+    window.scrollTo(0, 0)
+  }, [pathname])
+
   const { user, logout } = useAuth()
   const { isOnline, lastUpdatedAt, canInstallPwa, triggerInstall } = useNetwork()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [scannerOpen, setScannerOpen] = useState(false)
 
   const staff = hasStaffAccess(user)
@@ -113,19 +129,11 @@ export function AppShell() {
   )
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="workspace min-h-screen bg-slate-50 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30 no-print">
         <div className="h-16 px-4 flex items-center gap-2.5 border-b border-slate-200">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-teal-400 flex items-center justify-center shrink-0">
-            <Cpu className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <Link to="/" className="block text-sm font-bold text-slate-900 truncate">
-              Learn O Bots
-            </Link>
-            <p className="text-[11px] text-slate-500 truncate">Kit & Inventory System</p>
-          </div>
+          <Brand />
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
@@ -165,12 +173,7 @@ export function AppShell() {
           />
           <aside className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-xl z-10">
             <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-slate-900 text-teal-400 flex items-center justify-center">
-                  <Cpu className="w-4 h-4" />
-                </div>
-                <span className="text-sm font-bold text-slate-900">Learn O Bots</span>
-              </div>
+              <Brand />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -224,7 +227,8 @@ export function AppShell() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-500">
+            <div className="lg:hidden"><Brand /></div>
+            <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500">
               <span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
               <span>{isOnline ? 'Connected' : 'Offline Read-Only Mode'}</span>
               {lastUpdatedAt && (
@@ -240,7 +244,8 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={triggerInstall}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-medium hover:bg-teal-100"
+                aria-label="Install app"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 text-xs font-medium hover:bg-teal-100"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Install App</span>
@@ -251,14 +256,17 @@ export function AppShell() {
               onClick={() => setScannerOpen(true)}
               disabled={!isOnline}
               title={!isOnline ? 'Reconnect to look up QR codes' : 'Scan or look up QR code'}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
             >
               <QrCode className="w-4 h-4 text-teal-700" />
               <span>Scan QR</span>
             </button>
+            <Link to="/profile" aria-label="My profile" className="avatar lg:hidden">
+              {user.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('')}
+            </Link>
             <Link
               to="/profile"
-              className="hidden sm:inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
+              className="hidden lg:inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
             >
               <span className="truncate max-w-[120px]">{user?.name}</span>
               <StatusBadge value={user?.role} />
@@ -294,6 +302,8 @@ export function AppShell() {
         </main>
       </div>
 
+      <BottomNav online={isOnline} onScan={() => setScannerOpen(true)} />
+      {pathname === '/' && !scannerOpen && !mobileMenuOpen && <InstallCard />}
       <QRScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} />
     </div>
   )
