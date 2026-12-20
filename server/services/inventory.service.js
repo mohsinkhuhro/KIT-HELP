@@ -88,7 +88,7 @@ export function enrichItem(db, item) {
   }
 }
 
-export function listItems(db, filters = {}) {
+export function matchingItems(db, filters = {}) {
   const conditions = []
   const params = []
 
@@ -142,6 +142,11 @@ export function listItems(db, filters = {}) {
     enriched = enriched.filter((item) => item.is_low_stock)
   }
 
+  return enriched
+}
+
+export function listItems(db, filters = {}) {
+  const enriched = matchingItems(db, filters)
   const total = enriched.length
   const page = Math.max(1, Number(filters.page) || 1)
   const limit = Math.min(200, Math.max(1, Number(filters.limit) || 25))

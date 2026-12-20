@@ -1,5 +1,5 @@
 import express from 'express'
-import { listItems } from '../services/inventory.service.js'
+import { matchingItems } from '../services/inventory.service.js'
 import { listKits } from '../services/kit.service.js'
 import { listAssignments, listTransactions } from '../services/transaction.service.js'
 
@@ -9,7 +9,7 @@ export function createDashboardRouter(db, { requireAuth }) {
   router.use(requireAuth)
 
   router.get('/', (req, res) => {
-    const { items } = listItems(db, { page: 1, limit: 10000 })
+    const items = matchingItems(db)
     const kits = listKits(db, {})
 
     let totalOnHand = 0
