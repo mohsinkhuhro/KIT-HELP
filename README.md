@@ -82,7 +82,7 @@ Built to replace manual spreadsheets with an audited, concurrency-safe operation
 
 ## 5. Prerequisites
 
-- **Node.js**: v22.13+ or **v24+** (uses native `node:sqlite`)
+- **Node.js**: v24+ recommended (uses native `node:sqlite`)
 - **npm**: v10+
 - **Browser (for E2E tests)**: Microsoft Edge or Chromium
 
@@ -164,74 +164,75 @@ npm run dev:client
 
 ---
 
-## 11. Production Build & Start Commands
+## 11. Production build
 
-Build the optimized frontend bundle (`dist/`) and start the unified production Express server (serves both `/api/*` and the built PWA frontend):
+Run these commands from the repository root on the build machine. Vite and Tailwind are development dependencies, so keep them installed until the build finishes.
 
-```bash
+If your local `.env` sets `NODE_ENV=development`, set `NODE_ENV=production` for the release build to avoid including the development version of React. In PowerShell use `$env:NODE_ENV = "production"` for the build session. On Linux or macOS use `NODE_ENV=production npm run build` for the build step.
+
+```sh
+npm ci --include=dev
 npm run build
-NODE_ENV=production npm start
 ```
+
+Check that `dist/index.html` exists. Keep the entire `dist/` folder with the backend. Complete the production configuration in section 13 before starting the server.
 
 ---
 
-## 12. Testing Commands
+## 12. Testing
 
-Run backend unit, RBAC, concurrency, audit immutability, and CSV tests:
+Windows uses Microsoft Edge by default. On macOS and Linux, install Playwright Chromium once after installing dependencies.
 
-```bash
-npm test
-```
-
-Run full end-to-end browser, PWA offline/online, and responsive Playwright tests (after `npm run build`):
-
-```bash
+```sh
 npx playwright install chromium
-npm run test:e2e
 ```
 
-> **Note**: `playwright.config.js` currently targets `channel: 'msedge'` on Windows. Remove that option to run against Playwright's installed Chromium binary.
+On Linux hosts that need browser system libraries, use `npx playwright install --with-deps chromium` with appropriate permissions. To use Chromium on Windows, install it as above and run `$env:PW_CHANNEL = 'chromium'` in PowerShell.
 
-On Windows PowerShell, run the full pipeline (backend tests, build, and E2E tests) with:
+Run all checks from the project root with development dependencies installed.
 
-```powershell
-npm.cmd run test:all
+```sh
+npm run test:all
 ```
+
+This runs the backend tests, builds the frontend and runs Playwright in sequence. For individual checks, use `npm test`, `npm run build` and `npm run test:e2e`. Build before running browser tests and leave port 4100 free for the test server.
 
 ---
 
-## 13. Production Deployment & HTTPS Steps
+## 13. Production deployment and HTTPS
 
-PWA installation and camera QR scanning require **HTTPS**.
+1. Use Node.js 24 and build as described in section 11. If deploying a prebuilt release, include its matching `dist/` directory and run `npm ci --omit=dev` on the target host. If you built directly on the target, you can run `npm prune --omit=dev` after building and testing.
+2. For a new deployment, copy `.env.example` to `.env`. Preserve any existing production configuration. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, and `APP_ORIGIN` to your public HTTPS origin. Set `SESSION_SECRET` to a fresh value generated with the following command.
 
-1. Provision a Linux/Windows VM or container with Node.js 24+.
-2. Clone repository and run `npm ci --omit=dev` (or `npm install` + `npm run build`).
-3. Create `.env` with `NODE_ENV=production`, `COOKIE_SECURE=true`, and a generated `SESSION_SECRET`:
-   ```bash
+   ```sh
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    ```
-4. Run `npm run db:migrate` and create the initial Admin using `npm run db:create-admin`.
-5. Run the Node server under a process manager (e.g. `pm2 start server/server.js --name learnobots-inventory` or systemd).
-6. Place **Caddy** (recommended, see `deploy/Caddyfile`) or Nginx in front of port `4000` to terminate TLS with automatic Let's Encrypt certificates.
+
+3. Configure persistent, writable directories for the database, uploads and backups. Keep backups separate from the live database. Run `npm run db:migrate`.
+4. On first setup, replace the example administrator details with your own credentials and run `npm run db:create-admin`. Remove the bootstrap password from the environment afterward. Skip demo seeding in production.
+5. Start the application with `npm start` from the project root. For ongoing operation configure a service manager to run `node server/server.js` from that directory.
+6. Replace the sample domain in `deploy/Caddyfile` and configure Caddy or Nginx to forward HTTPS traffic to the backend on port 4000. Keep the backend port private. Verify the homepage, `/api/health`, login and camera scanning over HTTPS.
 
 ---
 
-## 14. Backup & Recovery Instructions
+## 14. Backup and recovery
 
-The running server automatically creates an online snapshot backup every `BACKUP_INTERVAL_HOURS` (default 24h) using SQLite `VACUUM INTO`, and Admin can trigger one anytime from **Settings -> Run Backup Now**.
+The server creates SQLite snapshots every `BACKUP_INTERVAL_HOURS` while running. The default is 24 hours. Administrators can also use **Settings → Run Backup Now** or run the following command.
 
-### Manual Backup
-
-```bash
+```sh
 npm run db:backup
 ```
 
-### Restore Procedure
+Retention uses file modification time and applies to regular files matching the timestamped inventory backup naming pattern. Store unrelated files elsewhere. Back up uploaded files separately.
 
-1. Stop the running server (`pm2 stop learnobots-inventory` or stop systemd unit).
-2. Run the restore script (automatically verifies `PRAGMA integrity_check` and saves a `.bak` safety copy of the current DB before replacing):
-   ```bash
-   node scripts/restore.js ./backups/inventory-backup-YYYY-MM-DDTHH-MM-SS-SSSZ.db
-   # or: npm run db:restore -- ./backups/inventory-backup-YYYY-MM-DDTHH-MM-SS-SSSZ.db
+### Restore a trusted snapshot
+
+1. Stop the server and close all SQLite connections. Keep an independent copy of the current data. If SQLite journal, WAL or SHM files remain, resolve the database state before continuing. Do not delete these files manually.
+2. Replace the example filename with your actual snapshot path.
+
+   ```sh
+   npm run db:restore -- ./backups/inventory-backup-YYYY-MM-DDTHH-MM-SS-SSSZ.db
    ```
-3. Start the server again and verify `/api/health` and dashboard counts.
+
+3. The script checks the staged database against the current schema and migration versions, then verifies SQLite integrity and foreign keys. A different schema version may require a matching application release. Before replacing an existing database, the script saves a timestamped `.bak` copy beside it.
+4. After a successful restore, restart the server and verify `/api/health`, dashboard totals and sample inventory records.
